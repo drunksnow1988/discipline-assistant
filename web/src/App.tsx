@@ -6,11 +6,26 @@ type Plan = { date: string; holdings: Holding[]; rule: string };
 export default function App() {
   const [plan, setPlan] = useState<Plan | null>(null);
 
+  const [name, setName] = useState("");
+  const [reason, setReason] = useState("");
+  const [count, setCount] = useState(0);
+
   useEffect(() => {
     fetch("http://localhost:3001/api/plan")
       .then((r) => r.json())
       .then(setPlan);
   }, []);
+  async function submit() {
+    const r = await fetch("http://localhost:3001/api/violations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, reason }),
+    });
+    const data = await r.json();
+    setCount(data.count);
+    setName("");
+    setReason("");
+  }
 
   if (!plan) return <p>加载中…</p>;
 
@@ -24,6 +39,11 @@ export default function App() {
         </div>
       ))}
       <p>{plan.rule}</p>
+      <h2>想买计划外的票？先登记</h2>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="股票名" />
+      <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="为什么想买" />
+      <button onClick={submit}>登记</button>
+      <p>今日已登记 {count} 次</p>
     </div>
   );
 }
