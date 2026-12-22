@@ -1,4 +1,5 @@
 import express from "express";
+import { addViolation, listViolations } from "./db";
 
 const app = express();
 app.use(express.json());
@@ -7,8 +8,6 @@ app.use((_req, res, next) => {
   res.header("Access-Control-Allow-Headers", "Content-Type");
   next();
 });
-
-const violations: { time: string; name: string; reason: string }[] = [];
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, message: "纪律助手后端活着" });
@@ -28,13 +27,12 @@ app.get("/api/plan", (_req, res) => {
 
 app.post("/api/violations", (req, res) => {
   const { name, reason } = req.body;
-  const item = { time: new Date().toISOString(), name, reason };
-  violations.push(item);
-  res.json({ ok: true, count: violations.length });
+  const count = addViolation(name, reason);
+  res.json({ ok: true, count });
 });
 
 app.get("/api/violations", (_req, res) => {
-  res.json(violations);
+  res.json(listViolations());
 });
 
 app.listen(3001, () => {
