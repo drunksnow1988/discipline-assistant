@@ -17,3 +17,11 @@ export function addViolation(name: string, reason: string) {
 export function listViolations() {
     return db.prepare("SELECT * FROM violations ORDER BY id DESC").all();
 }
+
+export function violationStats() {
+    const total = db.prepare("SELECT COUNT(*) AS c FROM violations").get() as { c: number };
+    const last7 = db.prepare(
+      "SELECT COUNT(*) AS c FROM violations WHERE time >= date('now', '-7 days')"
+    ).get() as { c: number };
+    return { total: total.c, last7Days: last7.c };
+  }

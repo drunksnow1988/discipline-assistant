@@ -9,6 +9,13 @@ export default function App() {
   const [name, setName] = useState("");
   const [reason, setReason] = useState("");
   const [count, setCount] = useState(0);
+  const [stats, setStats] = useState<{ total: number; last7Days: number } | null>(null);
+
+  useEffect(() => {
+    fetch("http://localhost:3001/api/violations/stats")
+      .then((r) => r.json())
+      .then(setStats);
+  }, []);
 
   useEffect(() => {
     fetch("http://localhost:3001/api/plan")
@@ -44,6 +51,7 @@ export default function App() {
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="为什么想买" />
       <button onClick={submit}>登记</button>
       <p>今日已登记 {count} 次</p>
+      {stats && <p>违规总计 {stats.total} 次，最近 7 天 {stats.last7Days} 次</p>}
     </div>
   );
 }
