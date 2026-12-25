@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ApmEventList from "./ApmEventList";
 
 type Holding = { name: string; stopLine: number; action: string };
 type Plan = { date: string; holdings: Holding[]; rule: string };
@@ -22,6 +23,7 @@ export default function App() {
       .then((r) => r.json())
       .then(setPlan);
   }, []);
+
   async function submit() {
     const r = await fetch("http://localhost:3001/api/violations", {
       method: "POST",
@@ -52,6 +54,7 @@ export default function App() {
       <button onClick={submit}>登记</button>
       <p>今日已登记 {count} 次</p>
       {stats && <p>违规总计 {stats.total} 次，最近 7 天 {stats.last7Days} 次</p>}
+      <ApmEventList />
     </div>
   );
 }

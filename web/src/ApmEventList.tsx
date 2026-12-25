@@ -1,0 +1,54 @@
+import { useEffect, useState } from "react";
+
+type ApmEventRow = {
+  id: number;
+  raw: string;
+  received_at: string;
+};
+
+type ParsedEvent = {
+  id: number;
+  time: string;
+  intervalMs: number;
+  droppedFrames: number;
+  sdkCostMs: number;
+  stack: string;
+};
+
+function parseRow(row: ApmEventRow): ParsedEvent {
+  const parts = row.raw.split("|");
+  return {
+    id: row.id,
+    time: new Date(Number(parts[0])).toLocaleString(),
+    intervalMs: Number(parts[1]),
+    droppedFrames: Number(parts[2]),
+    sdkCostMs: Number(parts[3]),
+    stack: parts.slice(4).join("|").replace(/\\n/g, "\n"),
+  };
+}
+
+export default function ApmEventList() {
+  const [events, setEvents] = useState<ParsedEvent[]>([]);
+
+  useEffect(() => {
+    fetch("http://localhost:3001/api/apm/events")
+      .then((res) => res.json())
+      .then((rows: ApmEventRow[]) => setEvents(rows.map(parseRow)));
+  }, []);
+
+  return (
+    <div>
+      <h2>APM 卡顿事件（共 {events.length} 条）</h2>
+      {events.map((e) => (
+        <div key={e.id} style={{ border: "1px solid #ccc", padding: 12, marginBottom: 8 }}>
+          <div>#{e.id} · {e.time}</div>
+          <div>卡顿 {e.intervalMs}ms · 掉帧 {e.droppedFrames} · SDK 自身耗时 {e.sdkCostMs}ms</div>
+          <details>
+            <summary>查看堆栈</summary>
+            <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>{e.stack}</pre>
+          </details>
+        </div>
+      ))}
+    </div>
+  );
+}

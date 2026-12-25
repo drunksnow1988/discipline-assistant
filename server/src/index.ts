@@ -1,5 +1,5 @@
 import express from "express";
-import { addViolation, listViolations, violationStats } from "./db";
+import { addViolation, listViolations, violationStats,insertApmEvents, listApmEvents } from "./db";
 
 const app = express();
 app.use(express.json());
@@ -33,6 +33,16 @@ app.post("/api/violations", (req, res) => {
     const { name, reason } = req.body;
     const count = addViolation(name, reason);
     res.json({ ok: true, count });
+});
+
+app.post("/api/apm/events", (req, res) => {
+  const { lines } = req.body;
+  if (Array.isArray(lines)) insertApmEvents(lines);
+  res.json({ ok: true, count: lines?.length ?? 0 });
+});
+
+app.get("/api/apm/events", (req, res) => {
+  res.json(listApmEvents());
 });
 
 app.get("/api/violations", (_req, res) => {
