@@ -8,6 +8,7 @@ type ApmEventRow = {
 
 type ParsedEvent = {
   id: number;
+  type: string;
   time: string;
   intervalMs: number;
   droppedFrames: number;
@@ -16,9 +17,24 @@ type ParsedEvent = {
 };
 
 function parseRow(row: ApmEventRow): ParsedEvent {
+  try {
+    const obj = JSON.parse(row.raw);
+    if (obj && obj.v === 1 && obj.payload) {
+      return {
+        id: row.id,
+        type: obj.type ?? "unknown",
+        time: new Date(obj.ts).toLocaleString(),
+        intervalMs: Number(obj.payload.intervalMs),
+        droppedFrames: Number(obj.payload.droppedFrames),
+        sdkCostMs: Number(obj.payload.sdkCostMs),
+        stack: obj.payload.stack ?? "",
+      };
+    }
+  } catch (error) {}
   const parts = row.raw.split("|");
   return {
     id: row.id,
+    type: "jank",
     time: new Date(Number(parts[0])).toLocaleString(),
     intervalMs: Number(parts[1]),
     droppedFrames: Number(parts[2]),
@@ -40,12 +56,22 @@ export default function ApmEventList() {
     <div>
       <h2>APM 卡顿事件（共 {events.length} 条）</h2>
       {events.map((e) => (
-        <div key={e.id} style={{ border: "1px solid #ccc", padding: 12, marginBottom: 8 }}>
-          <div>#{e.id} · {e.time}</div>
-          <div>卡顿 {e.intervalMs}ms · 掉帧 {e.droppedFrames} · SDK 自身耗时 {e.sdkCostMs}ms</div>
+        <div
+          key={e.id}
+          style={{ border: "1px solid #ccc", padding: 12, marginBottom: 8 }}
+        >
+          <div>
+            #{e.id} · {e.time}
+          </div>
+          <div>
+            卡顿 {e.intervalMs}ms · 掉帧 {e.droppedFrames} · SDK 自身耗时{" "}
+            {e.sdkCostMs}ms
+          </div>
           <details>
             <summary>查看堆栈</summary>
-            <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>{e.stack}</pre>
+            <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>
+              {e.stack}
+            </pre>
           </details>
         </div>
       ))}
