@@ -14,6 +14,8 @@ type ParsedEvent = {
   droppedFrames: number;
   sdkCostMs: number;
   stack: string;
+  exception?: string;
+  message?: string;
 };
 
 function parseRow(row: ApmEventRow): ParsedEvent {
@@ -28,6 +30,8 @@ function parseRow(row: ApmEventRow): ParsedEvent {
         droppedFrames: Number(obj.payload.droppedFrames),
         sdkCostMs: Number(obj.payload.sdkCostMs),
         stack: obj.payload.stack ?? "",
+        exception: obj.payload.exception ?? "",
+        message: obj.payload.message ?? "",
       };
     }
   } catch (error) {}
@@ -54,7 +58,7 @@ export default function ApmEventList() {
 
   return (
     <div>
-      <h2>APM 卡顿事件（共 {events.length} 条）</h2>
+      <h2>APM 事件（共 {events.length} 条）</h2>
       {events.map((e) => (
         <div
           key={e.id}
@@ -63,10 +67,16 @@ export default function ApmEventList() {
           <div>
             #{e.id} · {e.time}
           </div>
-          <div>
-            卡顿 {e.intervalMs}ms · 掉帧 {e.droppedFrames} · SDK 自身耗时{" "}
-            {e.sdkCostMs}ms
-          </div>
+          {e.type === "crash" ? (
+            <div>
+              崩溃 {e.exception} : {e.message}
+            </div>
+          ) : (
+            <div>
+              卡顿 {e.intervalMs}ms 丢帧 {e.droppedFrames} SDK自身耗时{" "}
+              {e.sdkCostMs}ms
+            </div>
+          )}
           <details>
             <summary>查看堆栈</summary>
             <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>
