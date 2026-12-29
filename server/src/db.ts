@@ -49,3 +49,11 @@ export function listApmEvents() {
     "SELECT id, raw, received_at FROM apm_events ORDER BY id DESC LIMIT 50"
   ).all();
 }
+
+export function listCrashEventRows() {
+  return db
+    .prepare(
+      "SELECT id, raw, received_at FROM apm_events WHERE raw LIKE ? ORDER BY id ASC"
+    )
+    .all('%"type":"crash"%') as { id: number; raw: string; received_at: string }[];
+}

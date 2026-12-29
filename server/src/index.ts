@@ -1,6 +1,6 @@
 import express from "express";
-import { addViolation, listViolations, violationStats,insertApmEvents, listApmEvents } from "./db";
-
+import { addViolation, listViolations, violationStats,insertApmEvents, listApmEvents, listCrashEventRows} from "./db";
+import { createHash } from "node:crypto";
 const app = express();
 app.use(express.json());
 app.use((_req, res, next) => {
@@ -43,6 +43,55 @@ app.post("/api/apm/events", (req, res) => {
 
 app.get("/api/apm/events", (req, res) => {
   res.json(listApmEvents());
+});
+
+function crashFingerprint(exception: string, stack: string): string {
+  const firstFrame =
+    stack
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line.startsWith("at ")) ?? "";
+  const normalized = firstFrame
+    .replace(/:\d+\)$/, ")")
+    .replace(/\$lambda\$\d+/g, "$lambda$");
+  return createHash("sha1")
+    .update(exception + "|" + normalized)
+    .digest("hex")
+    .slice(0, 12);
+}
+
+app.get("/api/apm/crashes/groups", (_req, res) => {
+  const groups = new Map<string, {
+    fingerprint: string;
+    exception: string;
+    message: string;
+    count: number;
+    firstSeen: string;
+    lastSeen: string;
+  }>();
+  for (const row of listCrashEventRows()) {
+    try {
+      const obj = JSON.parse(row.raw);
+      const p = obj.payload ?? {};
+      const fp = crashFingerprint(p.exception ?? "", p.stack ?? "");
+      const time = new Date(obj.ts).toISOString();
+      const existing = groups.get(fp);
+      if (existing) {
+        existing.count += 1;
+        existing.lastSeen = time;
+      } else {
+        groups.set(fp, {
+          fingerprint: fp,
+          exception: p.exception ?? "",
+          message: p.message ?? "",
+          count: 1,
+          firstSeen: time,
+          lastSeen: time,
+        });
+      }
+    } catch (error) {}
+  }
+  res.json([...groups.values()].sort((a, b) => b.count - a.count));
 });
 
 app.get("/api/violations", (_req, res) => {

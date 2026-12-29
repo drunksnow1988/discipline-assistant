@@ -6,6 +6,15 @@ type ApmEventRow = {
   received_at: string;
 };
 
+type CrashGroup = {
+  fingerprint: string;
+  exception: string;
+  message: string;
+  count: number;
+  firstSeen: string;
+  lastSeen: string;
+};
+
 type ParsedEvent = {
   id: number;
   type: string;
@@ -49,15 +58,35 @@ function parseRow(row: ApmEventRow): ParsedEvent {
 
 export default function ApmEventList() {
   const [events, setEvents] = useState<ParsedEvent[]>([]);
+  const [groups, setGroups] = useState<CrashGroup[]>([]);
 
   useEffect(() => {
     fetch("http://localhost:3001/api/apm/events")
       .then((res) => res.json())
       .then((rows: ApmEventRow[]) => setEvents(rows.map(parseRow)));
+
+    fetch("http://localhost:3001/api/apm/crashes/groups")
+      .then((res) => res.json())
+      .then((data: CrashGroup[]) => setGroups(data));
   }, []);
 
   return (
     <div>
+      <h2>Crash 分组 (共{groups.length}组)</h2>
+      {groups.map((g) => (
+        <div
+          key={g.fingerprint}
+          style={{ border: "1px solid #33", padding: 12, marginBottom: 8 }}
+        >
+          <div>
+            {g.exception} : {g.message}
+          </div>
+          <div>
+            发生 {g.count} 次，指纹{g.fingerprint} 最近{""}{" "}
+            {new Date(g.lastSeen).toLocaleString()}
+          </div>
+        </div>
+      ))}
       <h2>APM 事件（共 {events.length} 条）</h2>
       {events.map((e) => (
         <div
