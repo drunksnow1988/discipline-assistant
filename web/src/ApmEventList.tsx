@@ -25,6 +25,9 @@ type ParsedEvent = {
   stack: string;
   exception?: string;
   message?: string;
+  totalMs?: number;
+  beforeInitMs?: number;
+  initToFirstFrameMs?: number;
 };
 
 function parseRow(row: ApmEventRow): ParsedEvent {
@@ -41,6 +44,18 @@ function parseRow(row: ApmEventRow): ParsedEvent {
         stack: obj.payload.stack ?? "",
         exception: obj.payload.exception ?? "",
         message: obj.payload.message ?? "",
+        totalMs:
+          obj.payload.totalMs !== undefined
+            ? Number(obj.payload.totalMs)
+            : undefined,
+        beforeInitMs:
+          obj.payload.beforeInitMs !== undefined
+            ? Number(obj.payload.beforeInitMs)
+            : undefined,
+        initToFirstFrameMs:
+          obj.payload.initToFirstFrameMs !== undefined
+            ? Number(obj.payload.initToFirstFrameMs)
+            : undefined,
       };
     }
   } catch (error) {}
@@ -99,6 +114,11 @@ export default function ApmEventList() {
           {e.type === "crash" ? (
             <div>
               崩溃 {e.exception} : {e.message}
+            </div>
+          ) : e.type === "startup" ? (
+            <div>
+              启动总耗时 {e.totalMs}ms，初始化前 {e.beforeInitMs}
+              ms，初始化到首帧{e.initToFirstFrameMs}ms
             </div>
           ) : (
             <div>
